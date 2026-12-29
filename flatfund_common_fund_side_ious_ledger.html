@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlatFund — Common Fund & Side IOUs</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#1F3864',
+              800: '#16294a',
+              900: '#0f1d36',
+            },
+            slatebrand: '#2E5B88',
+            tealaccent: '#0D9488',
+            amberwarn: '#D97706',
+            redsoft: '#DC2626',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="bg-navy text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 sm:h-16 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-tealaccent/25 border border-teal-300/30 flex items-center justify-center text-teal-200">
+              <i data-lucide="piggy-bank" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-bold tracking-tight leading-tight flex items-center gap-2">
+                FlatFund
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-teal-200 border border-white/15">GBP £</span>
+                <span id="liveSyncBadge" class="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30">
+                  <span id="liveSyncDot" class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>
+                  <span id="liveSyncText">Connecting...</span>
+                </span>
+              </h1>
+              <p id="saveStatus" class="text-[11px] text-slate-300 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                Syncing ledger...
+              </p>
+            </div>
+          </div>
+
+          <button onclick="openSettingsModal()" class="sm:hidden p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" title="Settings">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 text-xs font-medium bg-white/10 hover:bg-white/20 text-white px-3 py-2 rounded-lg border border-white/15 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-teal-200"></i>
+            Export CSV
+          </button>
+          <button onclick="openSettingsModal()" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium bg-white/10 hover:bg-white/20 text-white px-3 py-2 rounded-lg border border-white/15 transition">
+            <i data-lucide="settings" class="w-3.5 h-3.5 text-teal-200"></i>
+            Settings & Names
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto -mb-px">
+        <button onclick="switchTab('common')" id="tab-common" class="whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 border-teal-400 text-white flex items-center gap-2 transition">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+          Common Fund
+          <span id="badge-common-count" class="text-[11px] bg-white/15 text-white px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="switchTab('history')" id="tab-history" class="whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white flex items-center gap-2 transition">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          Cycle History
+          <span id="badge-history-count" class="text-[11px] bg-white/10 text-slate-200 px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="switchTab('ious')" id="tab-ious" class="whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white flex items-center gap-2 transition">
+          <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+          Side IOUs
+          <span id="badge-ious-count" class="text-[11px] bg-white/10 text-slate-200 px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== MAIN ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB 1: COMMON FUND ==================== -->
+    <section id="view-common" class="space-y-6 animate-fade-in">
+
+      <!-- Top Cycle Banner -->
+      <div class="bg-gradient-to-r from-navy to-slatebrand rounded-2xl p-5 sm:p-6 text-white shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div>
+            <div class="inline-flex items-center gap-2 text-xs font-semibold bg-white/15 px-2.5 py-1 rounded-full mb-2">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-teal-200"></i>
+              <span id="banner-cycle-label">Cycle 1 • Dec 2026</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Monthly Common Fund Pool</h2>
+            <p class="text-xs sm:text-sm text-slate-200 mt-1" id="banner-pool-formula">
+              £25.00 per flatmate • £5.00 buffer routing rule active
+            </p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 sm:gap-5 bg-white/10 border border-white/15 rounded-xl p-3.5 sm:p-4">
+            <div>
+              <span class="block text-[10px] sm:text-xs uppercase tracking-wider text-slate-200 font-medium">Pool Target</span>
+              <span id="banner-pool-total" class="text-lg sm:text-xl font-bold">£75.00</span>
+            </div>
+            <div>
+              <span class="block text-[10px] sm:text-xs uppercase tracking-wider text-slate-200 font-medium">Spent</span>
+              <span id="banner-pool-spent" class="text-lg sm:text-xl font-bold text-amber-200">£0.00</span>
+            </div>
+            <div>
+            <div class="inline-flex flex-wrap items-center gap-2 text-xs font-semibold bg-white/15 px-2.5 py-1 rounded-full mb-2">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-teal-200"></i>
+              <span id="banner-cycle-label">Cycle 1 • Dec 2026</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Monthly Common Fund Pool</h2>
+            <p class="text-xs sm:text-sm text-slate-200 mt-1" id="banner-pool-formula">
+              £25.00 per flatmate • £5.00 buffer routing rule active
+            </p>
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs text-slate-200">
+              <label class="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg border border-white/15">
+                <span class="text-teal-200 font-semibold">Reloaded:</span>
+                <input type="date" id="bannerStartDateInput" onchange="updateCycleStartDate(this.value)" class="bg-transparent text-white font-semibold focus:outline-none cursor-pointer [color-scheme:dark]" />
+              </label>
+              <span class="inline-flex items-center gap-1.5 text-slate-200">
+                <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-teal-200"></i>
+                Next expected reload: <strong id="bannerNextReloadDate" class="text-teal-200">23/01/2027</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center lg:justify-end">
+            <button onclick="openNextCycleModal()" class="w-full lg:w-auto inline-flex items-center justify-center gap-2 bg-tealaccent hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow transition">
+              <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+              Start Next Month
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Suggested Next Payer Callout Card -->
+      <div id="suggested-payer-card" class="rounded-2xl p-4 sm:p-5 border shadow-sm transition">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Individual Fund Cards (3 Flatmates) -->
+      <div id="fund-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Add Expense + Ledger Split Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Add Common Fund Expense Form -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-teal-50 text-tealaccent flex items-center justify-center">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">Add Common Fund Expense</h3>
+          </div>
+
+          <form id="commonExpenseForm" onsubmit="addCommonExpense(event)" class="p-5 space-y-3.5">
+            <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/70 rounded-lg px-3 py-2">
+              Paying deducts directly from the payer's individual monthly fund balance.
+            </p>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+                <input type="date" id="cfDate" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tealaccent/30 focus:border-tealaccent" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (£)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">£</span>
+                  <input type="number" step="0.01" min="0.01" id="cfAmount" required placeholder="0.00" class="w-full pl-7 pr-3 py-2 text-sm font-semibold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tealaccent/30 focus:border-tealaccent" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Description</label>
+              <input type="text" id="cfDescription" required placeholder="e.g., Milk, eggs & bread" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tealaccent/30 focus:border-tealaccent" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+                <select id="cfCategory" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-tealaccent/30 focus:border-tealaccent"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Paid By</label>
+                <select id="cfPaidBy" onchange="updatePayerWarning()" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-tealaccent/30 focus:border-tealaccent"></select>
+                <div id="cfPayerWarning" class="hidden mt-2 text-[11px] font-medium px-2.5 py-1.5 rounded-lg"></div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Notes (optional)</label>
+              <input type="text" id="cfNotes" placeholder="e.g., Tesco Express" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tealaccent/30 focus:border-tealaccent" />
+            </div>
+
+            <button type="submit" class="w-full bg-navy hover:bg-navy-800 text-white text-sm font-semibold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="check" class="w-4 h-4 text-teal-300"></i>
+              Log Expense
+            </button>
+          </form>
+        </div>
+
+        <!-- Current Cycle Expense Table -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 sm:px-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="list" class="w-4 h-4 text-tealaccent"></i>
+              Current Cycle Expenses
+            </h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative flex-1 sm:flex-none">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="cfSearch" oninput="renderCommonExpenses()" placeholder="Search..." class="w-full sm:w-44 pl-8 pr-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-tealaccent/30" />
+              </div>
+              <select id="cfCategoryFilter" onchange="renderCommonExpenses()" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-tealaccent/30">
+                <option value="">All Categories</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200/70">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">Date</th>
+                  <th class="px-4 py-3 font-semibold">Description</th>
+                  <th class="px-3 py-3 font-semibold">Category</th>
+                  <th class="px-3 py-3 font-semibold">Paid By</th>
+                  <th class="px-4 py-3 font-semibold text-right">Amount</th>
+                  <th class="px-3 py-3 font-semibold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="cfExpensesTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="cfEmptyState" class="hidden py-10 text-center">
+            <p class="text-sm font-semibold text-slate-600">No expenses logged this cycle yet</p>
+            <p class="text-xs text-slate-400 mt-1">Use the form to log your first common fund purchase.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CYCLE HISTORY ==================== -->
+    <section id="view-history" class="hidden space-y-6 animate-fade-in">
+      <!-- Cycle Spend Comparison Chart -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-tealaccent"></i>
+              Cycle Spend Comparison
+            </h2>
+            <p class="text-xs text-slate-500">Total spent from the common fund across archived cycles (and current month)</p>
+          </div>
+        </div>
+        <div id="historyChart" class="space-y-3"></div>
+      </div>
+
+      <!-- Archived Cycles List -->
+      <div id="historyListContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== TAB 3: SIDE IOUs ==================== -->
+    <section id="view-ious" class="hidden space-y-6 animate-fade-in">
+
+      <!-- Isolation Banner -->
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+        <div class="w-8 h-8 rounded-xl bg-amber-100 text-amberwarn flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-amber-900">Completely Isolated Personal Ledger</h3>
+          <p class="text-xs text-amber-800 mt-0.5">
+            Personal peer-to-peer debts tracked here are completely separate from the <strong id="iouBannerContribution">£25</strong> monthly common fund and <strong id="iouBannerBuffer">£5</strong> buffer.
+          </p>
+        </div>
+      </div>
+
+      <!-- Who Pays Whom Net-Off Simplifier Card -->
+      <div class="bg-navy rounded-2xl p-5 sm:p-6 text-white shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-teal-300"></i>
+              Who Pays Whom (Side IOUs Only)
+            </h2>
+            <p class="text-xs text-slate-300">Minimal transfers to settle all personal peer-to-peer debts</p>
+          </div>
+        </div>
+        <div id="iouTransfersContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Add Side IOU + History Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Add Side IOU Form -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-slate-100 text-navy flex items-center justify-center">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">Add Side IOU</h3>
+          </div>
+
+          <form id="iouForm" onsubmit="addSideIOU(event)" class="p-5 space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+                <input type="date" id="iouDate" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tealaccent/30" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (£)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">£</span>
+                  <input type="number" step="0.01" min="0.01" id="iouAmount" required placeholder="0.00" class="w-full pl-7 pr-3 py-2 text-sm font-semibold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tealaccent/30" />
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Who Owes (From)</label>
+                <select id="iouFrom" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-tealaccent/30"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Owes Whom (To)</label>
+                <select id="iouTo" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-tealaccent/30"></select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Description / Reason</label>
+              <input type="text" id="iouDescription" required placeholder="e.g., Coffee, Uber share" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tealaccent/30" />
+            </div>
+
+            <p id="iouError" class="hidden text-xs font-medium text-redsoft bg-red-50 border border-red-200 px-3 py-2 rounded-lg"></p>
+
+            <button type="submit" class="w-full bg-navy hover:bg-navy-800 text-white text-sm font-semibold py-2.5 rounded-xl transition">
+              Record Personal IOU
+            </button>
+          </form>
+        </div>
+
+        <!-- Side IOUs History Table -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="receipt" class="w-4 h-4 text-tealaccent"></i>
+              Side IOUs History
+            </h3>
+            <span class="text-xs text-slate-500">Debts & repayments</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200/70">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">Date</th>
+                  <th class="px-3 py-3 font-semibold">Type</th>
+                  <th class="px-4 py-3 font-semibold">Details</th>
+                  <th class="px-3 py-3 font-semibold">Reason</th>
+                  <th class="px-4 py-3 font-semibold text-right">Amount</th>
+                  <th class="px-3 py-3 font-semibold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="iouTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="iouEmptyState" class="hidden py-10 text-center">
+            <p class="text-sm font-semibold text-slate-600">No personal IOUs logged</p>
+            <p class="text-xs text-slate-400 mt-1">Log side debts here without affecting the £25 common fund.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: START NEXT MONTH ==================== -->
+  <div id="nextCycleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="rotate-cw" class="w-4 h-4 text-tealaccent"></i>
+          Start Next Month Cycle
+        </h3>
+        <button onclick="closeNextCycleModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          This will archive <strong id="nextCycleCurrentLabel"></strong> to <strong>Cycle History</strong> and start a fresh cycle. Side IOUs will remain untouched.
+        </p>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">New Cycle Label</label>
+          <input type="text" id="newCycleLabelInput" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tealaccent/30" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Cycle Start / Reload Date</label>
+            <input type="date" id="newCycleStartDateInput" onchange="updateNewCycleNextReloadPreview()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tealaccent/30" />
+          </div>
+          <div class="bg-teal-50/70 border border-teal-200 rounded-xl px-3 py-2 flex flex-col justify-center">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-teal-700">Next Expected Reload</span>
+            <strong id="newCycleNextReloadPreview" class="text-sm font-bold text-teal-900">23/02/2027</strong>
+          </div>
+        </div>
+
+        <label class="flex items-start gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 cursor-pointer">
+          <input type="checkbox" id="carryOverToggle" onchange="updateNextCycleTotalPreview()" class="mt-0.5 w-4 h-4 accent-tealaccent rounded" />
+          <div>
+            <span class="block text-xs font-bold text-slate-800">Carry over leftover balances</span>
+            <span class="block text-[11px] text-slate-500 mt-0.5">Adds each person's current remaining balance (even negative) onto the new starting fund above.</span>
+          </div>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button onclick="closeNextCycleModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancel</button>
+          <button onclick="confirmStartNextCycle()" class="px-4 py-2 text-xs font-semibold bg-tealaccent hover:bg-teal-700 text-white rounded-xl transition">Archive & Start Cycle</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADJUST INDIVIDUAL FUND ==================== -->
+  <div id="adjustFundModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm animate-fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="adjustFundTitle" class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-tealaccent"></i>
+          Adjust Fund
+        </h3>
+        <button onclick="closeAdjustFundModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="submitAdjustFund(event)" class="p-6 space-y-4">
+        <input type="hidden" id="adjustPersonIdx" />
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between text-xs">
+          <span class="text-slate-500">Current Allocated Fund</span>
+          <strong id="adjustCurrentAmt" class="text-slate-900 text-sm">£25.00</strong>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="adjModeAdd" onclick="setAdjustMode('add')" class="py-2 text-xs font-semibold rounded-xl border border-tealaccent bg-teal-50 text-teal-800 transition">+ Top Up</button>
+          <button type="button" id="adjModeSub" onclick="setAdjustMode('sub')" class="py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-600 transition">- Reduce</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (£)</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">£</span>
+            <input type="number" step="0.01" min="0.01" id="adjustDeltaAmt" required placeholder="5.00" oninput="updateAdjustPreview()" class="w-full pl-7 pr-3 py-2 text-sm font-semibold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tealaccent/30" />
+          </div>
+          <p id="adjustNewPreview" class="text-[11px] text-slate-500 mt-1.5">New allocated fund: <strong class="text-slate-900">£25.00</strong></p>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let sharedDocRef = null;
+    let unsubscribeSnapshot = null;
+
+    function setSyncBadge(status, label) {
+      const badge = document.getElementById('liveSyncBadge');
+      const dot = document.getElementById('liveSyncDot');
+      const text = document.getElementById('liveSyncText');
+      if (!badge || !dot || !text) return;
+
+      if (status === 'live') {
+        badge.className = 'inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse';
+      } else if (status === 'connecting') {
+        badge.className = 'inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-400/20 text-rose-200 border border-rose-300/30';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-300';
+      }
+      text.textContent = label;
+    }
+
+    async function initRealtimeSync() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          setSyncBadge('offline', 'Offline');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) {
+          setSyncBadge('offline', 'Offline');
+          return;
+        }
+
+        sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'flatfund_state', 'shared_ledger');
+
+        unsubscribeSnapshot = onSnapshot(
+          sharedDocRef,
+          (snapshot) => {
+            if (snapshot.exists()) {
+              const remote = snapshot.data();
+              if (remote && remote.settings && remote.currentCycle) {
+                window.__applyRemoteState(remote);
+              }
+            } else if (typeof window.__getLocalState === 'function') {
+              // Seed initial shared state
+              setDoc(sharedDocRef, window.__getLocalState()).catch((err) => {
+                console.error('Seed error:', err);
+              });
+            }
+            setSyncBadge('live', 'Live Synced');
+          },
+          (error) => {
+            console.error('Live sync error:', error);
+            setSyncBadge('offline', 'Offline');
+          }
+        );
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        setSyncBadge('offline', 'Offline');
+      }
+    }
+
+    window.__pushStateToCloud = async function (nextState) {
+      if (!currentUser || !sharedDocRef) return;
+      try {
+        await setDoc(sharedDocRef, JSON.parse(JSON.stringify(nextState)));
+        setSyncBadge('live', 'Live Synced');
+      } catch (err) {
+        console.error('Cloud save failed:', err);
+        setSyncBadge('offline', 'Offline');
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initRealtimeSync();
+    });
+  </script>
+
+  <script>
+    // ============================================================
+    // CONSTANTS & DEFAULT STATE
+    // ============================================================
+    const STORAGE_KEY = 'flatfund_app_v1';
+
+    const CATEGORIES = [
+      'Groceries',
+      'Utilities & Bills',
+      'Household Supplies',
+      'Dining & Outings',
+      'Transport',
+      'Other'
+    ];
+
+    function buildDemoState() {
+      return {
+        settings: {
+          names: ['Pratham', 'Vaishnavi', 'Shruti'],
+          defaultFunds: [25.00, 25.00, 25.00],
+          monthlyContribution: 25.00,
+          bufferThreshold: 5.00
+        },
+        currentCycle: {
+          number: 1,
+          label: 'Cycle 1 • Dec 2026',
+          startDate: '2026-12-23',
+          startingBalances: [25.00, 25.00, 25.00],
+          adjustments: [],
+          expenses: []
+        },
+        archivedCycles: [],
+        sideIOUs: [
+          {
+            id: 'iou-demo-1',
+            date: '2026-12-24',
+            type: 'debt', // 'debt' | 'settlement'
+            from: 2, // Shruti owes
+            to: 0,   // Pratham
+            amount: 6.00,
+            description: '[Example] Coffee & pastry'
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let pendingConfirm = null;
+    let editingFundIdx = null;
+    let adjustMode = 'add';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildDemoState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.settings || !parsed.currentCycle) return buildDemoState();
+        // Migrate older saved states to support individual defaultFunds
+        if (!Array.isArray(parsed.settings.defaultFunds) || parsed.settings.defaultFunds.length !== 3) {
+          const fallback = Number(parsed.settings.monthlyContribution) || 25.00;
+          parsed.settings.defaultFunds = [fallback, fallback, fallback];
+        }
+        if (!Array.isArray(parsed.currentCycle.adjustments)) {
+          parsed.currentCycle.adjustments = [];
+        }
+        return parsed;
+      } catch (e) {
+        return buildDemoState();
+      }
+    }
+
+    function saveState(skipCloudPush = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const el = document.getElementById('saveStatus');
+        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        if (!skipCloudPush && typeof window.__pushStateToCloud === 'function') {
+          window.__pushStateToCloud(state);
+        }
+      } catch (e) {
+        showToast('Could not save to browser storage.', 'error');
+      }
+    }
+
+    window.__getLocalState = function () {
+      return JSON.parse(JSON.stringify(state));
+    };
+
+    window.__applyRemoteState = function (remote) {
+      if (!Array.isArray(remote.settings.defaultFunds) || remote.settings.defaultFunds.length !== 3) {
+        const fallback = Number(remote.settings.monthlyContribution) || 25.00;
+        remote.settings.defaultFunds = [fallback, fallback, fallback];
+      }
+      if (!Array.isArray(remote.currentCycle.adjustments)) {
+        remote.currentCycle.adjustments = [];
+      }
+      state = remote;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      populateSelects();
+      renderAll();
+      const el = document.getElementById('saveStatus');
+      if (el) {
+        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      }
+    };
+
+    function formatDateUK(isoStr) {
+      if (!isoStr || !isoStr.includes('-')) return isoStr || '';
+      const [y, m, d] = isoStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function getNextReloadISO(isoStr) {
+      if (!isoStr || !isoStr.includes('-')) return '';
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      dt.setUTCMonth(dt.getUTCMonth() + 1);
+      const ny = dt.getUTCFullYear();
+      const nm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const nd = String(dt.getUTCDate()).padStart(2, '0');
+      return `${ny}-${nm}-${nd}`;
+    }
+
+    function updateCycleStartDate(newDate) {
+      if (!newDate) return;
+      state.currentCycle.startDate = newDate;
+      saveState();
+      renderAll();
+      showToast(`Reload date updated to ${formatDateUK(newDate)}`);
+    }
+
+    // ============================================================
+    // HELPERS
+    // ============================================================
+    function round2(n) {
+      return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+    }
+
+    function fmtGBP(n) {
+      const val = Number(n) || 0;
+      const abs = Math.abs(val).toFixed(2);
+      return val < -0.004 ? `-£${abs}` : `£${abs}`;
+    }
+
+    function todayISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function showToast(msg, type = 'success') {
+      const wrap = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      const cls = type === 'error'
+        ? 'bg-redsoft text-white'
+        : 'bg-navy text-white border border-teal-400/30';
+      div.className = `${cls} pointer-events-auto text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 animate-fade-in`;
+      div.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 ${type === 'error' ? 'text-white' : 'text-teal-300'}"></i><span>${msg}</span>`;
+      wrap.appendChild(div);
+      lucide.createIcons();
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transition = 'opacity 0.25s';
+        setTimeout(() => div.remove(), 250);
+      }, 2600);
+    }
+
+    // ============================================================
+    // CALCULATIONS
+    // ============================================================
+    function getCycleStats() {
+      const names = state.settings.names;
+      const buffer = Number(state.settings.bufferThreshold) || 0;
+      const starts = state.currentCycle.startingBalances;
+      const defaults = state.settings.defaultFunds || [25, 25, 25];
+      const people = [0, 1, 2].map((i) => {
+        const allocated = round2(starts[i] ?? defaults[i] ?? 25);
+        const spent = round2(
+          state.currentCycle.expenses
+            .filter((e) => e.paidBy === i)
+            .reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
+        );
+        const remaining = round2(allocated - spent);
+        let status = 'eligible'; // eligible | buffer | exhausted
+        if (remaining <= 0.001) status = 'exhausted';
+        else if (remaining <= buffer + 0.001) status = 'buffer';
+
+        return { index: i, name: names[i], allocated, spent, remaining, status };
+      });
+
+      const poolTotal = round2(people.reduce((s, p) => s + p.allocated, 0));
+      const poolSpent = round2(people.reduce((s, p) => s + p.spent, 0));
+      const poolRemaining = round2(poolTotal - poolSpent);
+
+      // Suggested next payer: highest remaining strictly ABOVE buffer
+      const eligible = people
+        .filter((p) => p.remaining > buffer + 0.001)
+        .sort((a, b) => b.remaining - a.remaining);
+      const suggested = eligible.length > 0 ? eligible[0] : null;
+
+      return { people, poolTotal, poolSpent, poolRemaining, suggested, buffer };
+    }
+
+    function getIOUTransfers() {
+      const names = state.settings.names;
+      // Positive net = is owed money, Negative net = owes money
+      const net = [0, 0, 0];
+      state.sideIOUs.forEach((item) => {
+        const amt = Number(item.amount) || 0;
+        // For both 'debt' (from owes to) and 'settlement' (from paid to):
+        // Debt: `from` owes `to` -> from decreases, to increases
+        // Settlement: `from` paid `to` -> from's debt reduces (increases), to's receivable reduces (decreases)
+        if (item.type === 'settlement') {
+          net[item.from] += amt;
+          net[item.to] -= amt;
+        } else {
+          net[item.from] -= amt;
+          net[item.to] += amt;
+        }
+      });
+
+      const debtors = net
+        .map((v, i) => ({ index: i, name: names[i], amount: round2(-v) }))
+        .filter((x) => x.amount > 0.009)
+        .sort((a, b) => b.amount - a.amount);
+
+      const creditors = net
+        .map((v, i) => ({ index: i, name: names[i], amount: round2(v) }))
+        .filter((x) => x.amount > 0.009)
+        .sort((a, b) => b.amount - a.amount);
+
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const amt = round2(Math.min(debtors[i].amount, creditors[j].amount));
+        if (amt > 0.009) {
+          transfers.push({
+            from: debtors[i].index,
+            fromName: debtors[i].name,
+            to: creditors[j].index,
+            toName: creditors[j].name,
+            amount: amt
+          });
+        }
+        debtors[i].amount = round2(debtors[i].amount - amt);
+        creditors[j].amount = round2(creditors[j].amount - amt);
+        if (debtors[i].amount <= 0.009) i++;
+        if (creditors[j].amount <= 0.009) j++;
+      }
+      return transfers;
+    }
+
+    // ============================================================
+    // POPULATE SELECTS
+    // ============================================================
+    function populateSelects() {
+      const names = state.settings.names;
+      const nameOpts = names.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+      document.getElementById('cfPaidBy').innerHTML = nameOpts;
+      document.getElementById('iouFrom').innerHTML = nameOpts;
+      document.getElementById('iouTo').innerHTML = nameOpts;
+      document.getElementById('iouTo').value = '1';
+
+      document.getElementById('cfCategory').innerHTML = CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('');
+      document.getElementById('cfCategoryFilter').innerHTML =
+        `<option value="">All Categories</option>` +
+        CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('');
+
+      document.getElementById('cfDate').value = todayISO();
+      document.getElementById('iouDate').value = todayISO();
+    }
+
+    // ============================================================
+    // RENDERING
+    // ============================================================
+    function renderAll() {
+      const { people, poolTotal, poolSpent, poolRemaining, suggested, buffer } = getCycleStats();
+
+      // Badges
+      document.getElementById('badge-common-count').textContent = state.currentCycle.expenses.length;
+      document.getElementById('badge-history-count').textContent = state.archivedCycles.length;
+      document.getElementById('badge-ious-count').textContent = state.sideIOUs.length;
+
+      // Top Cycle Banner
+      document.getElementById('banner-cycle-label').textContent = state.currentCycle.label;
+      document.getElementById('banner-pool-formula').textContent =
+        `Individual funds: ${people.map((p) => `${p.name} ${fmtGBP(p.allocated)}`).join(' • ')} (${fmtGBP(buffer)} buffer)`;
+      const startInput = document.getElementById('bannerStartDateInput');
+      if (startInput) startInput.value = state.currentCycle.startDate || '2026-12-23';
+      const nextReloadEl = document.getElementById('bannerNextReloadDate');
+      if (nextReloadEl) nextReloadEl.textContent = formatDateUK(getNextReloadISO(state.currentCycle.startDate || '2026-12-23'));
+      document.getElementById('banner-pool-total').textContent = fmtGBP(poolTotal);
+      document.getElementById('banner-pool-spent').textContent = fmtGBP(poolSpent);
+      const poolRemainingEl = document.getElementById('banner-pool-remaining');
+      if (poolRemainingEl) poolRemainingEl.textContent = fmtGBP(poolRemaining);
+
+      // Update IOU Banner text
+      document.getElementById('iouBannerContribution').textContent = `monthly`;
+      document.getElementById('iouBannerBuffer').textContent = fmtGBP(buffer);
+
+      // Suggested Next Payer Card
+      const sugCard = document.getElementById('suggested-payer-card');
+      if (suggested) {
+        sugCard.className = 'rounded-2xl p-4 sm:p-5 border border-teal-200 bg-teal-50/70 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        sugCard.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-tealaccent text-white flex items-center justify-center shrink-0">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-teal-700">Suggested Next Payer</p>
+              <p class="text-sm sm:text-base font-bold text-slate-900">
+                ${suggested.name} <span class="font-normal text-slate-600">has the highest balance above the ${fmtGBP(buffer)} buffer (${fmtGBP(suggested.remaining)} left)</span>
+              </p>
+            </div>
+          </div>
+          <span class="self-start sm:self-auto text-xs font-semibold px-3 py-1 rounded-full bg-white text-teal-700 border border-teal-200">
+            Auto-selected below
+          </span>
+        `;
+        document.getElementById('cfPaidBy').value = String(suggested.index);
+      } else {
+        sugCard.className = 'rounded-2xl p-4 sm:p-5 border border-amber-300 bg-amber-50 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        sugCard.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amberwarn text-white flex items-center justify-center shrink-0">
+              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Buffer Alert — All Flatmates Reached ${fmtGBP(buffer)}</p>
+              <p class="text-sm font-semibold text-amber-900">
+                All flatmates have reached the ${fmtGBP(buffer)} buffer! Consider clicking 'Start Next Month' or override manually.
+              </p>
+            </div>
+          </div>
+          <button onclick="openNextCycleModal()" class="self-start sm:self-auto text-xs font-semibold bg-amberwarn hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl transition shrink-0">
+            Start Next Month
+          </button>
+        `;
+      }
+      updatePayerWarning();
+
+      // Individual Fund Cards
+      const grid = document.getElementById('fund-cards-grid');
+      grid.innerHTML = people.map((p) => {
+        const pct = p.allocated > 0 ? Math.max(0, Math.min(100, (p.remaining / p.allocated) * 100)) : 0;
+        const bufferPct = p.allocated > 0 ? Math.max(0, Math.min(100, (buffer / p.allocated) * 100)) : 20;
+
+        let badge = `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Eligible to Pay</span>`;
+        let barColor = 'bg-tealaccent';
+        let remColor = 'text-slate-900';
+
+        if (p.status === 'buffer') {
+          badge = `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">${fmtGBP(buffer)} Buffer Reached — Hold</span>`;
+          barColor = 'bg-amberwarn';
+          remColor = 'text-amber-700';
+        } else if (p.status === 'exhausted') {
+          badge = `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-red-50 text-redsoft border border-red-200">Exhausted</span>`;
+          barColor = 'bg-redsoft';
+          remColor = 'text-redsoft';
+        }
+
+        const isSuggested = suggested && suggested.index === p.index;
+        const isEditing = editingFundIdx === p.index;
+        const usedPct = p.allocated > 0 ? Math.min(999, Math.round((p.spent / p.allocated) * 100)) : 0;
+        const lastAdj = (state.currentCycle.adjustments || [])
+          .filter((a) => a.personIdx === p.index)
+          .slice(-1)[0];
+
+        return `
+          <div class="bg-white rounded-2xl p-5 border ${isSuggested ? 'border-teal-300 ring-1 ring-teal-200' : 'border-slate-200'} shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-navy text-white font-bold flex items-center justify-center shrink-0">
+                    ${(p.name || '?')[0].toUpperCase()}
+                  </div>
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900 leading-tight">${p.name}</h3>
+                    ${isEditing ? `
+                      <div class="flex items-center gap-1 mt-1">
+                        <span class="text-xs font-semibold text-slate-400">£</span>
+                        <input type="number" step="0.01" min="0" id="inlineFundInput-${p.index}" value="${p.allocated.toFixed(2)}" class="w-20 px-1.5 py-0.5 text-xs font-bold border border-tealaccent rounded-md focus:outline-none focus:ring-2 focus:ring-tealaccent/30" onkeydown="if(event.key==='Enter'){saveInlineFund(${p.index});}else if(event.key==='Escape'){cancelInlineFundEdit();}" />
+                        <button onclick="saveInlineFund(${p.index})" class="p-1 rounded bg-tealaccent text-white hover:bg-teal-700" title="Save">
+                          <i data-lucide="check" class="w-3 h-3"></i>
+                        </button>
+                        <button onclick="cancelInlineFundEdit()" class="p-1 rounded bg-slate-100 text-slate-500 hover:bg-slate-200" title="Cancel">
+                          <i data-lucide="x" class="w-3 h-3"></i>
+                        </button>
+                      </div>
+                    ` : `
+                      <div class="flex items-center gap-1.5 mt-0.5">
+                        <p class="text-[11px] text-slate-500">Loaded: <strong class="text-slate-700">${fmtGBP(p.allocated)}</strong></p>
+                        <button onclick="startInlineFundEdit(${p.index})" class="p-0.5 rounded text-slate-400 hover:text-tealaccent hover:bg-teal-50 transition" title="Edit ${p.name}'s fund for this cycle">
+                          <i data-lucide="pencil" class="w-3 h-3"></i>
+                        </button>
+                      </div>
+                    `}
+                  </div>
+                </div>
+                ${isSuggested ? `<span class="text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md shrink-0">Next</span>` : ''}
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                ${badge}
+                <button onclick="openAdjustFundModal(${p.index})" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg border border-slate-200 text-slate-600 hover:border-tealaccent hover:text-tealaccent hover:bg-teal-50 transition">
+                  +/- Adjust
+                </button>
+              </div>
+
+              <div class="flex items-baseline justify-between mt-3 mb-1.5">
+                <div>
+                  <span class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">Remaining</span>
+                  <span class="text-2xl font-bold tracking-tight ${remColor}">${fmtGBP(p.remaining)}</span>
+                </div>
+                <div class="text-right">
+                  <span class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">Spent (${usedPct}%)</span>
+                  <span class="text-sm font-semibold text-slate-700">${fmtGBP(p.spent)}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Progress bar with vertical buffer marker -->
+            <div class="mt-2">
+              <div class="relative w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div class="${barColor} h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                <div title="${fmtGBP(buffer)} buffer threshold" class="absolute top-0 bottom-0 w-0.5 bg-slate-800/70" style="left: ${bufferPct}%"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                <span>£0</span>
+                <span class="text-slate-600 font-medium">${fmtGBP(buffer)} buffer</span>
+                <span>${fmtGBP(p.allocated)}</span>
+              </div>
+              ${lastAdj ? `<p class="text-[10px] text-slate-400 mt-1.5 truncate" title="${lastAdj.note || ''}">Last adj: ${lastAdj.delta >= 0 ? '+' : ''}${fmtGBP(lastAdj.delta)}${lastAdj.note ? ` — ${lastAdj.note}` : ''}</p>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderCommonExpenses();
+      renderHistory();
+      renderIOUs();
+      lucide.createIcons();
+    }
+
+    function updatePayerWarning() {
+      const idx = parseInt(document.getElementById('cfPaidBy').value, 10);
+      const { people, buffer } = getCycleStats();
+      const warn = document.getElementById('cfPayerWarning');
+      const person = people[idx];
+
+      if (!person) {
+        warn.classList.add('hidden');
+        return;
+      }
+
+      if (person.status === 'exhausted') {
+        warn.className = 'mt-2 text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-red-50 text-redsoft border border-red-200';
+        warn.textContent = `${person.name}'s fund is exhausted (${fmtGBP(person.remaining)} left). Manual override allowed.`;
+      } else if (person.status === 'buffer') {
+        warn.className = 'mt-2 text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200';
+        warn.textContent = `${person.name} has reached the ${fmtGBP(buffer)} buffer (${fmtGBP(person.remaining)} left).`;
+      } else {
+        warn.classList.add('hidden');
+      }
+    }
+
+    function renderCommonExpenses() {
+      const q = document.getElementById('cfSearch').value.trim().toLowerCase();
+      const cat = document.getElementById('cfCategoryFilter').value;
+
+      const list = state.currentCycle.expenses
+        .filter((e) => {
+          if (q && !e.description.toLowerCase().includes(q) && !(e.notes || '').toLowerCase().includes(q)) return false;
+          if (cat && e.category !== cat) return false;
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const tbody = document.getElementById('cfExpensesTableBody');
+      const empty = document.getElementById('cfEmptyState');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      tbody.innerHTML = list.map((e) => `
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${e.date}</td>
+          <td class="px-4 py-3">
+            <p class="font-semibold text-slate-900">${e.description}</p>
+            ${e.notes ? `<p class="text-[11px] text-slate-400">${e.notes}</p>` : ''}
+          </td>
+          <td class="px-3 py-3 whitespace-nowrap">
+            <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">${e.category}</span>
+          </td>
+          <td class="px-3 py-3 font-medium text-slate-700 whitespace-nowrap">${state.settings.names[e.paidBy] || 'Unknown'}</td>
+          <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${fmtGBP(e.amount)}</td>
+          <td class="px-3 py-3 text-right whitespace-nowrap">
+            <button onclick="deleteCommonExpense('${e.id}')" class="p-1.5 text-slate-400 hover:text-redsoft hover:bg-red-50 rounded-lg transition" title="Delete">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function renderHistory() {
+      const chart = document.getElementById('historyChart');
+      const listContainer = document.getElementById('historyListContainer');
+
+      const currentStats = getCycleStats();
+      const chartData = [
+        ...state.archivedCycles.map((c) => ({ label: c.label, spent: c.poolSpent, total: c.poolTotal, isCurrent: false })),
+        { label: `${state.currentCycle.label} (Current)`, spent: currentStats.poolSpent, total: currentStats.poolTotal, isCurrent: true }
+      ];
+
+      const maxVal = Math.max(75, ...chartData.map((d) => Math.max(d.spent, d.total)));
+      chart.innerHTML = chartData.map((d) => {
+        const pct = Math.min(100, Math.round((d.spent / maxVal) * 100));
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-semibold ${d.isCurrent ? 'text-teal-700' : 'text-slate-700'}">${d.label}</span>
+              <span class="text-slate-500"><strong class="text-slate-900">${fmtGBP(d.spent)}</strong> of ${fmtGBP(d.total)}</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div class="${d.isCurrent ? 'bg-tealaccent' : 'bg-slatebrand'} h-full rounded-full transition-all" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (state.archivedCycles.length === 0) {
+        listContainer.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="archive" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-700">No archived cycles yet</p>
+            <p class="text-xs text-slate-500 mt-1">When you click <strong>Start Next Month</strong> on the Common Fund tab, the finished month will appear here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = [...state.archivedCycles].reverse().map((c) => `
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
+          <summary class="p-5 cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 list-none hover:bg-slate-50/60 transition">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">${c.label}</h3>
+              <p class="text-xs text-slate-500">${c.startDate} to ${c.endDate} • ${c.expenses.length} expenses</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs">
+              <div><span class="text-slate-400 block">Pool</span><strong class="text-slate-900">${fmtGBP(c.poolTotal)}</strong></div>
+              <div><span class="text-slate-400 block">Spent</span><strong class="text-amber-700">${fmtGBP(c.poolSpent)}</strong></div>
+              <div><span class="text-slate-400 block">Leftover</span><strong class="text-teal-700">${fmtGBP(c.poolRemaining)}</strong></div>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition"></i>
+            </div>
+          </summary>
+          <div class="px-5 pb-5 pt-2 border-t border-slate-100 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              ${c.peopleSummary.map((p) => `
+                <div class="bg-slate-50 rounded-xl p-3 text-xs flex justify-between items-center">
+                  <div>
+                    <span class="font-semibold text-slate-800 block">${p.name}</span>
+                    ${p.allocated !== undefined ? `<span class="text-[10px] text-slate-400">Loaded ${fmtGBP(p.allocated)}</span>` : ''}
+                  </div>
+                  <div class="text-right">
+                    <span class="text-slate-500 block">Spent <strong class="text-slate-900">${fmtGBP(p.spent)}</strong></span>
+                    <span class="text-[10px] text-teal-700 font-medium">Left ${fmtGBP(p.remaining)}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="overflow-x-auto border border-slate-100 rounded-xl">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-500 uppercase">
+                  <tr>
+                    <th class="px-3 py-2">Date</th>
+                    <th class="px-3 py-2">Description</th>
+                    <th class="px-3 py-2">Paid By</th>
+                    <th class="px-3 py-2 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${c.expenses.map((e) => `
+                    <tr>
+                      <td class="px-3 py-2 text-slate-500">${e.date}</td>
+                      <td class="px-3 py-2 font-medium text-slate-800">${e.description}</td>
+                      <td class="px-3 py-2 text-slate-600">${c.namesSnapshot[e.paidBy] || 'Unknown'}</td>
+                      <td class="px-3 py-2 text-right font-semibold text-slate-900">${fmtGBP(e.amount)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      `).join('');
+    }
+
+    function renderIOUs() {
+      const transfers = getIOUTransfers();
+      const wrap = document.getElementById('iouTransfersContainer');
+
+      if (transfers.length === 0) {
+        wrap.innerHTML = `
+          <div class="bg-white/10 border border-white/10 rounded-xl px-4 py-3.5 flex items-center gap-3">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-300"></i>
+            <span class="text-sm font-medium text-white">All personal Side IOUs are settled up!</span>
+          </div>
+        `;
+      } else {
+        wrap.innerHTML = transfers.map((t) => `
+          <div class="bg-white/10 border border-white/15 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-sm">
+              <span class="font-bold text-rose-200">${t.fromName}</span>
+              <span class="text-xs text-slate-300">owes</span>
+              <span class="font-bold text-teal-200">${t.toName}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-lg font-bold">${fmtGBP(t.amount)}</span>
+              <button onclick="markIOUSettled(${t.from}, ${t.to}, ${t.amount})" class="text-xs font-semibold bg-tealaccent hover:bg-teal-700 text-white px-3 py-1 rounded-lg transition">
+                Mark Settled
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const tbody = document.getElementById('iouTableBody');
+      const empty = document.getElementById('iouEmptyState');
+      const list = [...state.sideIOUs].sort((a, b) => b.date.localeCompare(a.date));
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      tbody.innerHTML = list.map((item) => {
+        const from = state.settings.names[item.from] || 'Unknown';
+        const to = state.settings.names[item.to] || 'Unknown';
+        const isSettlement = item.type === 'settlement';
+        const typeBadge = isSettlement
+          ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Settled</span>`
+          : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">IOU</span>`;
+        const details = isSettlement
+          ? `<span class="font-medium text-emerald-700">${from}</span> paid <span class="font-medium text-slate-800">${to}</span>`
+          : `<span class="font-medium text-redsoft">${from}</span> owes <span class="font-medium text-slate-800">${to}</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${item.date}</td>
+            <td class="px-3 py-3 whitespace-nowrap">${typeBadge}</td>
+            <td class="px-4 py-3 text-xs sm:text-sm">${details}</td>
+            <td class="px-3 py-3 text-slate-600 text-xs">${item.description}</td>
+            <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${fmtGBP(item.amount)}</td>
+            <td class="px-3 py-3 text-right whitespace-nowrap">
+              <button onclick="deleteIOU('${item.id}')" class="p-1.5 text-slate-400 hover:text-redsoft hover:bg-red-50 rounded-lg transition" title="Delete">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ============================================================
+    // INLINE & MODAL INDIVIDUAL FUND EDITING
+    // ============================================================
+    function startInlineFundEdit(idx) {
+      editingFundIdx = idx;
+      renderAll();
+      setTimeout(() => {
+        const input = document.getElementById(`inlineFundInput-${idx}`);
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }, 20);
+    }
+
+    function cancelInlineFundEdit() {
+      editingFundIdx = null;
+      renderAll();
+    }
+
+    function saveInlineFund(idx) {
+      const input = document.getElementById(`inlineFundInput-${idx}`);
+      if (!input) return;
+      const newVal = round2(Math.max(0, parseFloat(input.value) || 0));
+      const oldVal = round2(state.currentCycle.startingBalances[idx] ?? 0);
+      state.currentCycle.startingBalances[idx] = newVal;
+      if (newVal !== oldVal) {
+        if (!Array.isArray(state.currentCycle.adjustments)) state.currentCycle.adjustments = [];
+        state.currentCycle.adjustments.push({
+          date: todayISO(),
+          personIdx: idx,
+          delta: round2(newVal - oldVal),
+          note: 'Edited inline'
+        });
+      }
+      editingFundIdx = null;
+      saveState();
+      renderAll();
+      showToast(`Updated ${state.settings.names[idx]}'s fund to ${fmtGBP(newVal)}`);
+    }
+
+    function openAdjustFundModal(idx) {
+      adjustMode = 'add';
+      const current = round2(state.currentCycle.startingBalances[idx] ?? 0);
+      document.getElementById('adjustPersonIdx').value = String(idx);
+      document.getElementById('adjustFundTitle').innerHTML = `<i data-lucide="sliders-horizontal" class="w-4 h-4 text-tealaccent"></i> Adjust ${state.settings.names[idx]}'s Fund`;
+      document.getElementById('adjustCurrentAmt').textContent = fmtGBP(current);
+      document.getElementById('adjustDeltaAmt').value = '';
+      document.getElementById('adjustNote').value = '';
+      setAdjustMode('add');
+      const modal = document.getElementById('adjustFundModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeAdjustFundModal() {
+      const modal = document.getElementById('adjustFundModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setAdjustMode(mode) {
+      adjustMode = mode;
+      const addBtn = document.getElementById('adjModeAdd');
+      const subBtn = document.getElementById('adjModeSub');
+      if (mode === 'add') {
+        addBtn.className = 'py-2 text-xs font-semibold rounded-xl border border-tealaccent bg-teal-50 text-teal-800 transition';
+        subBtn.className = 'py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-600 transition';
+      } else {
+        subBtn.className = 'py-2 text-xs font-semibold rounded-xl border border-redsoft bg-red-50 text-redsoft transition';
+        addBtn.className = 'py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-600 transition';
+      }
+      updateAdjustPreview();
+    }
+
+    function updateAdjustPreview() {
+      const idx = parseInt(document.getElementById('adjustPersonIdx').value, 10);
+      const current = round2(state.currentCycle.startingBalances[idx] ?? 0);
+      const amt = Math.max(0, parseFloat(document.getElementById('adjustDeltaAmt').value) || 0);
+      const next = round2(Math.max(0, adjustMode === 'add' ? current + amt : current - amt));
+      document.getElementById('adjustNewPreview').innerHTML = `New allocated fund: <strong class="text-slate-900">${fmtGBP(next)}</strong>`;
+    }
+
+    function submitAdjustFund(e) {
+      e.preventDefault();
+      const idx = parseInt(document.getElementById('adjustPersonIdx').value, 10);
+      const amt = round2(Math.max(0, parseFloat(document.getElementById('adjustDeltaAmt').value) || 0));
+      if (amt <= 0) return;
+      const current = round2(state.currentCycle.startingBalances[idx] ?? 0);
+      const delta = adjustMode === 'add' ? amt : -amt;
+      const next = round2(Math.max(0, current + delta));
+      const note = document.getElementById('adjustNote').value.trim();
+
+      state.currentCycle.startingBalances[idx] = next;
+      if (!Array.isArray(state.currentCycle.adjustments)) state.currentCycle.adjustments = [];
+      state.currentCycle.adjustments.push({
+        date: todayISO(),
+        personIdx: idx,
+        delta: round2(next - current),
+        note: note || (adjustMode === 'add' ? 'Top-up' : 'Reduction')
+      });
+
+      saveState();
+      closeAdjustFundModal();
+      renderAll();
+      showToast(`${state.settings.names[idx]}'s fund updated to ${fmtGBP(next)}`);
+    }
+
+    // ============================================================
+    // NEXT CYCLE MODAL
+    // ============================================================
+    function openNextCycleModal() {
+      const nextNum = state.currentCycle.number + 1;
+      const defaults = state.settings.defaultFunds || [25, 25, 25];
+      document.getElementById('nextCycleCurrentLabel').textContent = state.currentCycle.label;
+      const suggestedStart = getNextReloadISO(state.currentCycle.startDate || todayISO()) || todayISO();
+      const monthStr = new Date().toLocaleString('en-GB', { month: 'short', year: 'numeric' });
+      document.getElementById('newCycleLabelInput').value = `Cycle ${nextNum} • ${monthStr}`;
+      document.getElementById('newCycleStartDateInput').value = suggestedStart;
+      updateNewCycleNextReloadPreview();
+      [0, 1, 2].forEach((i) => {
+        document.getElementById(`ncLabel${i}`).textContent = state.settings.names[i];
+        document.getElementById(`ncStart${i}`).value = Number(defaults[i] ?? 25).toFixed(2);
+      });
+      document.getElementById('carryOverToggle').checked = false;
+      updateNextCycleTotalPreview();
+      const modal = document.getElementById('nextCycleModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function updateNewCycleNextReloadPreview() {
+      const val = document.getElementById('newCycleStartDateInput').value;
+      const el = document.getElementById('newCycleNextReloadPreview');
+      if (el) el.textContent = val ? formatDateUK(getNextReloadISO(val)) : '—';
+    }
+
+    function updateNextCycleTotalPreview() {
+      const carryOver = document.getElementById('carryOverToggle').checked;
+      const stats = getCycleStats();
+      const total = [0, 1, 2].reduce((sum, i) => {
+        const base = Math.max(0, parseFloat(document.getElementById(`ncStart${i}`).value) || 0);
+        return sum + (carryOver ? base + stats.people[i].remaining : base);
+      }, 0);
+      document.getElementById('nextCycleTotalPreview').textContent = `Pool: ${fmtGBP(round2(total))}`;
+    }
+
+    function closeNextCycleModal() {
+      const modal = document.getElementById('nextCycleModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmStartNextCycle() {
+      const stats = getCycleStats();
+      const carryOver = document.getElementById('carryOverToggle').checked;
+      const newLabel = document.getElementById('newCycleLabelInput').value.trim() || `Cycle ${state.currentCycle.number + 1}`;
+      const newStartDate = document.getElementById('newCycleStartDateInput').value || todayISO();
+      state.archivedCycles.push({
+        number: state.currentCycle.number,
+        label: state.currentCycle.label,
+        startDate: state.currentCycle.startDate,
+        endDate: todayISO(),
+        namesSnapshot: [...state.settings.names],
+        poolTotal: stats.poolTotal,
+        poolSpent: stats.poolSpent,
+        poolRemaining: stats.poolRemaining,
+        peopleSummary: stats.people.map((p) => ({
+          name: p.name,
+          allocated: p.allocated,
+          spent: p.spent,
+          remaining: p.remaining
+        })),
+        expenses: [...state.currentCycle.expenses]
+      });
+
+      const newStarts = stats.people.map((p, i) => {
+        const base = round2(Math.max(0, parseFloat(document.getElementById(`ncStart${i}`).value) || 0));
+        return carryOver ? round2(base + p.remaining) : base;
+      });
+
+      state.currentCycle = {
+        number: state.currentCycle.number + 1,
+        label: newLabel,
+        startDate: newStartDate,
+        startingBalances: newStarts,
+        adjustments: [],
+        expenses: []
+      };
+
+      saveState();
+      closeNextCycleModal();
+      renderAll();
+      showToast('Started new monthly cycle');
+    }
+
+    // ============================================================
+    // SETTINGS & CONFIRM MODALS
+    // ============================================================
+    function openSettingsModal() {
+      const defaults = state.settings.defaultFunds || [25, 25, 25];
+      [0, 1, 2].forEach((i) => {
+        document.getElementById(`setName${i}`).value = state.settings.names[i];
+        document.getElementById(`setDefFund${i}`).value = Number(defaults[i] ?? 25).toFixed(2);
+      });
+      document.getElementById('setBuffer').value = state.settings.bufferThreshold;
+      const modal = document.getElementById('settingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      state.settings.names = [
+        document.getElementById('setName0').value.trim() || 'Flatmate 1',
+        document.getElementById('setName1').value.trim() || 'Flatmate 2',
+        document.getElementById('setName2').value.trim() || 'Flatmate 3'
+      ];
+      state.settings.defaultFunds = [
+        round2(Math.max(0, parseFloat(document.getElementById('setDefFund0').value) || 0)),
+        round2(Math.max(0, parseFloat(document.getElementById('setDefFund1').value) || 0)),
+        round2(Math.max(0, parseFloat(document.getElementById('setDefFund2').value) || 0))
+      ];
+      state.settings.bufferThreshold = round2(Math.max(0, parseFloat(document.getElementById('setBuffer').value) || 0));
+
+      saveState();
+      populateSelects();
+      renderAll();
+      closeSettingsModal();
+      showToast('Settings saved');
+    }
+
+    function confirmAction(type) {
+      const title = document.getElementById('confirmTitle');
+      const body = document.getElementById('confirmBody');
+      if (type === 'resetDemo') {
+        title.textContent = 'Reset to Demo Data?';
+        body.textContent = 'This restores the sample entries showing the £5 buffer rule and isolated Side IOU.';
+        pendingConfirm = () => {
+          state = buildDemoState();
+          saveState();
+          populateSelects();
+          renderAll();
+          closeSettingsModal();
+          showToast('Demo data restored');
+        };
+      } else {
+        title.textContent = 'Clear All Data?';
+        body.textContent = 'This removes all expenses, cycle history, and Side IOUs permanently.';
+        pendingConfirm = () => {
+          const names = [...state.settings.names];
+          const defaults = [...(state.settings.defaultFunds || [25, 25, 25])];
+          const buffer = state.settings.bufferThreshold;
+          state = {
+            settings: { names, defaultFunds: defaults, monthlyContribution: defaults[0], bufferThreshold: buffer },
+            currentCycle: {
+              number: 1,
+              label: `Cycle 1 • ${new Date().toLocaleString('en-GB', { month: 'short', year: 'numeric' })}`,
+              startDate: todayISO(),
+              startingBalances: [...defaults],
+              adjustments: [],
+              expenses: []
+            },
+            archivedCycles: [],
+            sideIOUs: []
+          };
+          saveState();
+          populateSelects();
+          renderAll();
+          closeSettingsModal();
+          showToast('All data cleared');
+        };
+      }
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pendingConfirm = null;
+    }
+
+    const confirmYesBtn = document.getElementById('confirmYesBtn');
+    if (confirmYesBtn) {
+      confirmYesBtn.addEventListener('click', () => {
+        if (pendingConfirm) pendingConfirm();
+        closeConfirmModal();
+      });
+    }
+
+    // ============================================================
+    // CSV EXPORT
+    // ============================================================
+    function exportCSV() {
+      const names = state.settings.names;
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = [];
+      rows.push(['Ledger', 'Cycle / Type', 'Date', 'Description', 'Category', 'From / Paid By', 'To', 'Amount (GBP)', 'Notes'].join(','));
+
+      state.currentCycle.expenses.forEach((e) => {
+        rows.push(['Common Fund', esc(state.currentCycle.label), e.date, esc(e.description), esc(e.category), esc(names[e.paidBy]), '', e.amount.toFixed(2), esc(e.notes)].join(','));
+      });
+      state.archivedCycles.forEach((c) => {
+        c.expenses.forEach((e) => {
+          rows.push(['Common Fund (Archived)', esc(c.label), e.date, esc(e.description), esc(e.category), esc(c.namesSnapshot[e.paidBy]), '', e.amount.toFixed(2), esc(e.notes)].join(','));
+        });
+      });
+      state.sideIOUs.forEach((s) => {
+        rows.push(['Side IOU', s.type, s.date, esc(s.description), 'Personal', esc(names[s.from]), esc(names[s.to]), s.amount.toFixed(2), ''].join(','));
+      });
+
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `FlatFund_Export_${todayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported');
+    }
+
+    // INIT
+    window.addEventListener('DOMContentLoaded', () => {
+      populateSelects();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
